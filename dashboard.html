@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics · PlanDate Holo AI</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#050505',
+            mint: '#00FF85',
+            'glass-border': 'rgba(0,255,133,0.15)',
+          },
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            body: ['DM Sans', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #050505;
+      font-family: 'DM Sans', sans-serif;
+      color: #e8ede9;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.3;
+    }
+    .glass {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(0,255,133,0.1);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      transition: all 0.3s ease;
+    }
+    .input-field {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(0,255,133,0.15);
+      border-radius: 12px;
+      padding: 10px;
+      color: #00FF85;
+      width: 100%;
+      outline: none;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .input-field:focus {
+      border-color: #00FF85;
+      background: rgba(0,255,133,0.05);
+    }
+    .code-window {
+      background: #080808;
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 20px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.8s ease forwards;
+    }
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+  <header class="relative z-10 max-w-6xl mx-auto px-5 py-6 flex items-center justify-between fade-in">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-mint flex items-center justify-center shadow-[0_0_20px_rgba(0,255,133,0.3)]">
+        <i data-lucide="leaf" class="text-obsidian w-4 h-4"></i>
+      </div>
+      <span class="font-display font-bold text-lg tracking-wider">Plan<span class="text-mint">date</span></span>
+    </div>
+    <nav class="hidden md:flex items-center gap-8 text-sm text-white/40">
+      <a href="index.html" class="hover:text-white transition-colors">Главная</a>
+      <a href="#" class="text-mint font-semibold">Аналитика</a>
+      <a href="https://t.me/holonobot" target="_blank" class="hover:text-white transition-colors">Бот</a>
+    </nav>
+    <a href="index.html" class="text-xs border border-white/10 px-4 py-2 rounded-full hover:bg-white/5 transition-all">Назад</a>
+  </header>
+
+  <main class="relative z-10 max-w-6xl mx-auto px-5 pt-8 pb-20">
+    
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <div class="lg:col-span-4 space-y-6 fade-in" style="animation-delay: 0.2s;">
+        <div class="glass p-8">
+          <h2 class="font-display font-bold text-xl mb-6 flex items-center gap-3">
+            <i data-lucide="sliders-horizontal" class="text-mint w-5 h-5"></i> Контроль данных
+          </h2>
+          
+          <div class="space-y-6">
+            <div>
+              <label class="text-[10px] uppercase tracking-widest text-white/30 mb-2 block">Прогноз урожая (т/га)</label>
+              <input type="range" id="inputYield" min="0.1" max="40" step="0.1" value="18.5" 
+                     class="w-full accent-mint cursor-pointer" oninput="updateDashboard()">
+              <div class="flex justify-between text-[9px] text-white/20 mt-2">
+                <span>Min: 0.1</span>
+                <span>Max: 40.0</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="text-[10px] uppercase tracking-widest text-white/30 mb-2 block">Температура °C</label>
+                <input type="number" id="inputTemp" value="26" class="input-field" oninput="updateDashboard()">
+              </div>
+              <div>
+                <label class="text-[10px] uppercase tracking-widest text-white/30 mb-2 block">Влажность %</label>
+                <input type="number" id="inputHum" value="58" class="input-field" oninput="updateDashboard()">
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[10px] uppercase tracking-widest text-white/30 mb-2 block">Азот (Soil N) %</label>
+              <input type="number" id="inputNitrogen" value="74" class="input-field" oninput="updateDashboard()">
+            </div>
+          </div>
+        </div>
+
+        <div class="glass p-6 overflow-hidden">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-[10px] font-bold text-mint uppercase tracking-tighter">Holo Core v1.0</span>
+            <div class="flex gap-1">
+                <div class="w-2 h-2 rounded-full bg-red-500/20"></div>
+                <div class="w-2 h-2 rounded-full bg-yellow-500/20"></div>
+                <div class="w-2 h-2 rounded-full bg-green-500/40 animate-pulse"></div>
+            </div>
+          </div>
+          <div class="code-window text-white/60">
+            <span class="text-purple-400">public async</span> Task <span class="text-blue-400">RunAI</span>() {<br>
+            &nbsp;&nbsp;<span class="text-gray-500">// Gemini Integration</span><br>
+            &nbsp;&nbsp;<span class="text-purple-400">var</span> res = <span class="text-purple-400">await</span> HoloAI.<span class="text-yellow-400">Predict</span>(soil);<br>
+            &nbsp;&nbsp;Console.<span class="text-yellow-400">Log</span>(res.Yield);<br>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 space-y-6 fade-in" style="animation-delay: 0.4s;">
+        
+        <div class="glass p-8">
+          <div class="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
+            <div>
+              <h1 id="yieldDisplay" class="font-display font-extrabold text-4xl text-mint leading-none">18.5 т/га</h1>
+              <p class="text-white/30 text-xs mt-2 uppercase tracking-widest">Прогноз урожайности на текущий сезон</p>
+            </div>
+            <div class="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-xl border border-white/5">
+              <i data-lucide="brain-circuit" class="text-mint w-4 h-4"></i>
+              <span class="text-[10px] font-medium uppercase">Gemini AI Active</span>
+            </div>
+          </div>
+          <div class="h-[320px]">
+            <canvas id="liveChart"></canvas>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="glass p-6 hover:bg-white/[0.04]">
+            <i data-lucide="thermometer" class="text-mint w-5 h-5 mb-4 opacity-50"></i>
+            <div class="text-white/30 text-[10px] uppercase mb-1">Температура</div>
+            <div id="tempVal" class="text-2xl font-display font-bold">26°C</div>
+          </div>
+          
+          <div class="glass p-6 hover:bg-white/[0.04]">
+            <i data-lucide="droplets" class="text-mint w-5 h-5 mb-4 opacity-50"></i>
+            <div class="text-white/30 text-[10px] uppercase mb-1">Влажность</div>
+            <div id="humVal" class="text-2xl font-display font-bold">58%</div>
+          </div>
+
+          <div class="glass p-6 hover:bg-white/[0.04]">
+            <i data-lucide="zap" class="text-mint w-5 h-5 mb-4 opacity-50"></i>
+            <div class="text-white/30 text-[10px] uppercase mb-1">Азот (N)</div>
+            <div class="flex items-center gap-2">
+                <div id="nitroVal" class="text-2xl font-display font-bold">74%</div>
+                <span id="nitroStatus" class="text-[9px] bg-mint/10 text-mint px-2 py-0.5 rounded-full border border-mint/20">Optimal</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    lucide.createIcons();
+
+    // Настройка графика Chart.js
+    const ctx = document.getElementById('liveChart').getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, 'rgba(0, 255, 133, 0.2)');
+    gradient.addColorStop(1, 'rgba(0, 255, 133, 0)');
+
+    let liveChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Май', 'Июнь', 'Июль', 'Авг', 'Сент', 'Прогноз'],
+        datasets: [{
+          data: [4, 7.2, 11, 14.5, 16.2, 18.5],
+          borderColor: '#00FF85',
+          borderWidth: 3,
+          backgroundColor: gradient,
+          fill: true,
+          tension: 0.45,
+          pointBackgroundColor: '#00FF85',
+          pointBorderColor: '#050505',
+          pointBorderWidth: 2,
+          pointRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { 
+            min: 0, 
+            max: 45, 
+            grid: { color: 'rgba(255,255,255,0.03)' },
+            ticks: { color: 'rgba(255,255,255,0.2)', font: { size: 10 } }
+          },
+          x: { 
+            grid: { display: false },
+            ticks: { color: 'rgba(255,255,255,0.2)', font: { size: 10 } }
+          }
+        }
+      }
+    });
+
+    // Функция обновления в реальном времени
+    function updateDashboard() {
+      const nitro = document.getElementById('inputNitrogen').value;
+      const temp = document.getElementById('inputTemp').value;
+      const hum = document.getElementById('inputHum').value;
+      const rawYield = document.getElementById('inputYield').value;
+      const yVal = parseFloat(rawYield).toFixed(1);
+
+      // Текстовые данные
+      document.getElementById('yieldDisplay').innerText = yVal + ' т/га';
+      document.getElementById('tempVal').innerText = temp + '°C';
+      document.getElementById('humVal').innerText = hum + '%';
+      document.getElementById('nitroVal').innerText = nitro + '%';
+
+      // Обновление графика (последняя точка)
+      liveChart.data.datasets[0].data[5] = yVal;
+      // Корректируем предыдущую точку для плавности
+      liveChart.data.datasets[0].data[4] = (yVal * 0.88).toFixed(1);
+      liveChart.update();
+
+      // Статус азота
+      const status = document.getElementById('nitroStatus');
+      if (nitro > 80) { status.innerText = 'High'; status.className = 'text-[9px] bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/20'; }
+      else if (nitro > 40) { status.innerText = 'Optimal'; status.className = 'text-[9px] bg-mint/10 text-mint px-2 py-0.5 rounded-full border border-mint/20'; }
+      else { status.innerText = 'Low'; status.className = 'text-[9px] bg-red-500/10 text-red-400 px-2 py-0.5 rounded-full border border-red-500/20'; }
+    }
+
+    // Первичный запуск
+    updateDashboard();
+  </script>
+</body>
+</html>
